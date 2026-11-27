@@ -272,6 +272,7 @@ ServiceFabricBackup/
 # Local deployment output
 /publish-clean/
 /MonsterAspDeploy/
+/publish.zip
 
 # SQL Server files
 *.mdf
