@@ -23,9 +23,11 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Key) || Encoding.UTF8.GetByteCount(jwt
 
 if (string.IsNullOrWhiteSpace(jwtSettings.Issuer)
     || string.IsNullOrWhiteSpace(jwtSettings.Audience)
-    || jwtSettings.DurationInMinutes <= 0)
+    || jwtSettings.DurationInMinutes <= 0
+    || jwtSettings.RefreshTokenDurationInDays <= 0)
 {
-    throw new InvalidOperationException("Jwt:Issuer, Jwt:Audience, and a positive Jwt:DurationInMinutes are required.");
+    throw new InvalidOperationException(
+        "Jwt:Issuer, Jwt:Audience, Jwt:DurationInMinutes, and Jwt:RefreshTokenDurationInDays must be valid.");
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -44,6 +46,7 @@ builder.Services
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
 builder.Services
     .AddAuthentication(options =>
@@ -91,10 +94,7 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Description = "Enter a JWT bearer token."
     });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-    });
+    options.OperationFilter<AuthorizeOperationFilter>();
 });
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {

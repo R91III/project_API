@@ -5,5 +5,7 @@ namespace AssignmentApi.Services;
 
 public interface IJwtTokenService
 {
-    AuthResponse CreateToken(ApplicationUser user);
+    AccessToken CreateToken(ApplicationUser user);
 }
+
+public sealed record AccessToken(string Value, DateTimeOffset ExpiresAt);

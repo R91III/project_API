@@ -9,7 +9,7 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
     <PublishReadyToRun>false</PublishReadyToRun>
     <SelfContained>false</SelfContained>
-    <DefaultItemExcludes>$(DefaultItemExcludes);publish/**;publish-clean/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);publish/**;publish-clean/**;MonsterAspDeploy/**;publish.zip</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,7 +20,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.2" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.1.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
 
 </Project>

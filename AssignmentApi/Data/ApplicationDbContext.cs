@@ -8,6 +8,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Item> Items => Set<Item>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -19,6 +21,25 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.Property(item => item.Description).HasMaxLength(2000);
             entity.Property(item => item.Price).HasPrecision(18, 2);
             entity.Property(item => item.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        builder.Entity<Category>(entity =>
+        {
+            entity.Property(category => category.Name).IsRequired().HasMaxLength(100);
+            entity.Property(category => category.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        builder.Entity<RefreshToken>(entity =>
+        {
+            entity.Property(token => token.TokenHash).IsRequired().HasMaxLength(64);
+            entity.Property(token => token.UserId).IsRequired().HasMaxLength(450);
+            entity.Property(token => token.ReplacedByTokenHash).HasMaxLength(64);
+            entity.HasIndex(token => token.TokenHash).IsUnique();
+            entity.HasIndex(token => new { token.UserId, token.ExpiresAt });
+            entity.HasOne(token => token.User)
+                .WithMany(user => user.RefreshTokens)
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<ApplicationUser>()

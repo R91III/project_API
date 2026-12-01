@@ -13,9 +13,9 @@ public sealed class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenSe
 {
     private readonly JwtSettings _settings = options.Value;
 
-    public AuthResponse CreateToken(ApplicationUser user)
+    public AccessToken CreateToken(ApplicationUser user)
     {
-        var expiresAt = DateTime.UtcNow.AddMinutes(_settings.DurationInMinutes);
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(_settings.DurationInMinutes);
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
@@ -30,12 +30,9 @@ public sealed class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenSe
             issuer: _settings.Issuer,
             audience: _settings.Audience,
             claims: claims,
-            expires: expiresAt,
+            expires: expiresAt.UtcDateTime,
             signingCredentials: credentials);
 
-        return new AuthResponse(
-            "Authentication successful.",
-            new JwtSecurityTokenHandler().WriteToken(token),
-            expiresAt);
+        return new AccessToken(new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 }

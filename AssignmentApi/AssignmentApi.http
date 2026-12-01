@@ -1,6 +1,67 @@
-@AssignmentApi_HostAddress = http://localhost:5071
+@baseUrl = https://assignment-api-2026.runasp.net
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+@categoryId = {{createCategory.response.body.id}}
 
-GET {{AssignmentApi_HostAddress}}/weatherforecast/
+### Register a user (use a unique email)
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Example User",
+  "email": "new-user@example.com",
+  "password": "Change-This-Password-123!"
+}
+
+### Log in
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "new-user@example.com",
+  "password": "Change-This-Password-123!"
+}
+
+### Refresh and rotate tokens
+# @name refresh
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Get all categories
+GET {{baseUrl}}/api/Categories
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-###
+### Create a category
+# @name createCategory
+POST {{baseUrl}}/api/Categories
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Office"
+}
+
+### Get a category by ID
+GET {{baseUrl}}/api/Categories/{{categoryId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Update a category
+PUT {{baseUrl}}/api/Categories/{{categoryId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Office Supplies"
+}
+
+### Delete a category
+DELETE {{baseUrl}}/api/Categories/{{categoryId}}
+Authorization: Bearer {{accessToken}}

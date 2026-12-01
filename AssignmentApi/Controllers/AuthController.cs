@@ -11,12 +11,15 @@ namespace AssignmentApi.Controllers;
 public sealed class AuthController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    IJwtTokenService tokenService) : ControllerBase
+    IJwtTokenService tokenService,
+    IRefreshTokenService refreshTokenService) : ControllerBase
 {
     [HttpPost("register")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(IdentityError[]), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
+    public async Task<ActionResult<AuthResponse>> Register(
+        RegisterRequest request,
+        CancellationToken cancellationToken)
     {
         var user = new ApplicationUser
         {
@@ -31,13 +34,17 @@ public sealed class AuthController(
             return BadRequest(result.Errors);
         }
 
-        return StatusCode(StatusCodes.Status201Created, tokenService.CreateToken(user));
+        return StatusCode(
+            StatusCodes.Status201Created,
+            await CreateAuthResponseAsync(user, cancellationToken));
     }
 
     [HttpPost("login")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
+    public async Task<ActionResult<AuthResponse>> Login(
+        LoginRequest request,
+        CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
@@ -55,6 +62,48 @@ public sealed class AuthController(
             return Unauthorized(new { message = "Invalid email or password." });
         }
 
-        return Ok(tokenService.CreateToken(user));
+        return Ok(await CreateAuthResponseAsync(user, cancellationToken));
+    }
+
+    [HttpPost("refresh")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> Refresh(
+        RefreshTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        var refresh = await refreshTokenService.RotateAsync(
+            request.RefreshToken,
+            cancellationToken);
+
+        if (refresh is null)
+        {
+            return Unauthorized(new { message = "Invalid or expired refresh token." });
+        }
+
+        var accessToken = tokenService.CreateToken(refresh.User);
+        return Ok(new AuthResponse(
+            "Token refreshed successfully.",
+            accessToken.Value,
+            refresh.Token,
+            refresh.User.Email ?? string.Empty,
+            accessToken.ExpiresAt,
+            refresh.ExpiresAt));
+    }
+
+    private async Task<AuthResponse> CreateAuthResponseAsync(
+        ApplicationUser user,
+        CancellationToken cancellationToken)
+    {
+        var accessToken = tokenService.CreateToken(user);
+        var refreshToken = await refreshTokenService.CreateAsync(user, cancellationToken);
+
+        return new AuthResponse(
+            "Authentication successful.",
+            accessToken.Value,
+            refreshToken.Token,
+            user.Email ?? string.Empty,
+            accessToken.ExpiresAt,
+            refreshToken.ExpiresAt);
     }
 }
